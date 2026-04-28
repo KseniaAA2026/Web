@@ -1,0 +1,78 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: backend-labs-6-mysql
+    restart: always
+    environment:
+      MYSQL_DATABASE: laraval-app
+      MYSQL_USER: laravel
+      MYSQL_PASSWORD: laravel
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3308:3306"
+    volumes:
+      - backend_labs_6_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build:
+      context: .
+    container_name: backend-labs-6-app
+    restart: always
+    environment:
+      APP_NAME: Laravel
+      APP_ENV: local
+      APP_KEY: ${APP_KEY}
+      APP_DEBUG: true
+      APP_URL: http://localhost:8083
+
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: laraval-app
+      DB_USERNAME: laravel
+      DB_PASSWORD: laravel
+
+      KEYCLOAK_REALM_PUBLIC_KEY: ${KEYCLOAK_REALM_PUBLIC_KEY}
+      KEYCLOAK_LOAD_USER_FROM_DATABASE: "false"
+      KEYCLOAK_APPEND_DECODED_TOKEN: "true"
+      KEYCLOAK_ALLOWED_RESOURCES: subscriber-app
+      KEYCLOAK_LEEWAY: 60
+    ports:
+      - "8083:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - /app/vendor
+
+  nginx:
+    image: nginx:stable-alpine
+    container_name: backend-labs-6-nginx
+    restart: always
+    ports:
+      - "8006:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+
+  swagger-ui:
+    image: swaggerapi/swagger-ui
+    container_name: backend-labs-6-swagger-ui
+    restart: always
+    ports:
+      - "8086:8080"
+    environment:
+      SWAGGER_JSON: /docs/openapi.yaml
+      OAUTH2_REDIRECT_URL: http://localhost:8086/oauth2-redirect.html
+    volumes:
+      - ./docs/openapi.yaml:/docs/openapi.yaml:ro
+
+volumes:
+  backend_labs_6_mysql_data:

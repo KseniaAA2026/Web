@@ -1,0 +1,250 @@
+openapi: 3.0.3
+
+info:
+  title: Subscriber API with Keycloak Authorization
+  version: 1.0.0
+  description: Laravel Subscriber API protected by Keycloak OAuth2 roles.
+
+servers:
+  - url: http://localhost:8083/api
+    description: Direct Laravel API
+  - url: http://localhost:8006/php/api
+    description: Laravel API through Nginx proxy
+
+tags:
+  - name: Subscribers
+  - name: Subscriptions
+
+paths:
+  /subscribers:
+    get:
+      tags: [Subscribers]
+      summary: Get all subscribers
+      security:
+        - authorizationCodeAuth: [openid, profile, email]
+        - clientCredentialsAuth: [openid, profile, email]
+      responses:
+        '200':
+          description: Subscribers list
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+    post:
+      tags: [Subscribers]
+      summary: Create subscriber
+      security:
+        - authorizationCodeAuth: [openid, profile, email]
+        - clientCredentialsAuth: [openid, profile, email]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, name]
+              properties:
+                email:
+                  type: string
+                  example: test@example.com
+                name:
+                  type: string
+                  example: Test User
+      responses:
+        '201':
+          description: Subscriber created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '422':
+          description: Validation error
+
+  /subscribers/{subscriberId}:
+    get:
+      tags: [Subscribers]
+      summary: Get subscriber
+      security:
+        - authorizationCodeAuth: [openid, profile, email]
+        - clientCredentialsAuth: [openid, profile, email]
+      parameters:
+        - name: subscriberId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Subscriber data
+        '404':
+          description: Not found
+    put:
+      tags: [Subscribers]
+      summary: Update subscriber
+      security:
+        - authorizationCodeAuth: [openid, profile, email]
+        - clientCredentialsAuth: [openid, profile, email]
+      parameters:
+        - name: subscriberId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  example: updated@example.com
+                name:
+                  type: string
+                  example: Updated User
+      responses:
+        '200':
+          description: Subscriber updated
+    delete:
+      tags: [Subscribers]
+      summary: Delete subscriber
+      security:
+        - authorizationCodeAuth: [openid, profile, email]
+        - clientCredentialsAuth: [openid, profile, email]
+      parameters:
+        - name: subscriberId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Subscriber deleted
+
+  /subscriptions:
+    get:
+      tags: [Subscriptions]
+      summary: Get all subscriptions
+      security:
+        - authorizationCodeAuth: [openid, profile, email]
+        - clientCredentialsAuth: [openid, profile, email]
+      responses:
+        '200':
+          description: Subscriptions list
+    post:
+      tags: [Subscriptions]
+      summary: Create subscription
+      security:
+        - authorizationCodeAuth: [openid, profile, email]
+        - clientCredentialsAuth: [openid, profile, email]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subscriber_id, service, topic]
+              properties:
+                subscriber_id:
+                  type: integer
+                  example: 1
+                service:
+                  type: string
+                  example: Email
+                topic:
+                  type: string
+                  example: news
+                payload:
+                  type: object
+                  example:
+                    enabled: true
+                expired_at:
+                  type: string
+                  example: "2026-12-31 12:00:00"
+      responses:
+        '201':
+          description: Subscription created
+
+  /subscriptions/{subscriptionId}:
+    get:
+      tags: [Subscriptions]
+      summary: Get subscription
+      security:
+        - authorizationCodeAuth: [openid, profile, email]
+        - clientCredentialsAuth: [openid, profile, email]
+      parameters:
+        - name: subscriptionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Subscription data
+    put:
+      tags: [Subscriptions]
+      summary: Update subscription
+      security:
+        - authorizationCodeAuth: [openid, profile, email]
+        - clientCredentialsAuth: [openid, profile, email]
+      parameters:
+        - name: subscriptionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                service:
+                  type: string
+                  example: Telegram
+                topic:
+                  type: string
+                  example: updates
+      responses:
+        '200':
+          description: Subscription updated
+    delete:
+      tags: [Subscriptions]
+      summary: Delete subscription
+      security:
+        - authorizationCodeAuth: [openid, profile, email]
+        - clientCredentialsAuth: [openid, profile, email]
+      parameters:
+        - name: subscriptionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Subscription deleted
+
+components:
+  securitySchemes:
+    authorizationCodeAuth:
+      type: oauth2
+      description: Authorization Code Flow through Keycloak.
+      flows:
+        authorizationCode:
+          authorizationUrl: http://localhost:8085/realms/Ksenia/protocol/openid-connect/auth
+          tokenUrl: http://localhost:8085/realms/Ksenia/protocol/openid-connect/token
+          scopes:
+            openid: OpenID Connect scope
+            profile: User profile information
+            email: User email address
+
+    clientCredentialsAuth:
+      type: oauth2
+      description: Client Credentials Flow through Keycloak.
+      flows:
+        clientCredentials:
+          tokenUrl: http://localhost:8085/realms/Ksenia/protocol/openid-connect/token
+          scopes:
+            openid: OpenID Connect scope
+            profile: Client profile information
+            email: Client email information

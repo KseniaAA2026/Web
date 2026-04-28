@@ -1,0 +1,133 @@
+openapi: 3.0.3
+
+info:
+  title: Keycloak OAuth2 Authorization API
+  version: 1.0.0
+  description: >
+    OpenAPI 3.0 documentation for testing OAuth2 authorization flows
+    with Keycloak. This specification describes Authorization Code Flow,
+    Implicit Flow, Password Credentials Flow and Client Credentials Flow.
+
+servers:
+  - url: http://localhost:8085
+    description: Local Keycloak server
+
+tags:
+  - name: OpenID
+    description: Keycloak OpenID Connect endpoints
+
+paths:
+  /realms/Ksenia/.well-known/openid-configuration:
+    get:
+      tags:
+        - OpenID
+      summary: Get OpenID Connect configuration
+      description: Returns OpenID Connect metadata for the Ksenia realm.
+      responses:
+        '200':
+          description: OpenID Connect configuration document
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /realms/Ksenia/protocol/openid-connect/userinfo:
+    get:
+      tags:
+        - OpenID
+      summary: Get user information
+      description: >
+        Returns information about the authenticated user.
+        This endpoint should be tested with tokens received through
+        Authorization Code Flow, Implicit Flow or Password Credentials Flow.
+      security:
+        - authorizationCodeAuth:
+            - openid
+            - profile
+            - email
+        - implicitAuth:
+            - openid
+            - profile
+            - email
+        - passwordAuth:
+            - openid
+            - profile
+            - email
+      responses:
+        '200':
+          description: User information returned successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sub:
+                    type: string
+                    example: 6e1e2e6b-1111-2222-3333-123456789abc
+                  email_verified:
+                    type: boolean
+                    example: true
+                  preferred_username:
+                    type: string
+                    example: demo-user
+                  given_name:
+                    type: string
+                    example: Demo
+                  family_name:
+                    type: string
+                    example: User
+                  name:
+                    type: string
+                    example: Demo User
+                  email:
+                    type: string
+                    example: demo@example.com
+        '401':
+          description: Unauthorized or invalid token
+
+components:
+  securitySchemes:
+    authorizationCodeAuth:
+      type: oauth2
+      description: OAuth2 Authorization Code Flow for browser-based login.
+      flows:
+        authorizationCode:
+          authorizationUrl: http://localhost:8085/realms/Ksenia/protocol/openid-connect/auth
+          tokenUrl: http://localhost:8085/realms/Ksenia/protocol/openid-connect/token
+          scopes:
+            openid: OpenID Connect scope
+            profile: User profile information
+            email: User email address
+
+    implicitAuth:
+      type: oauth2
+      description: OAuth2 Implicit Flow. Used here only for laboratory testing.
+      flows:
+        implicit:
+          authorizationUrl: http://localhost:8085/realms/Ksenia/protocol/openid-connect/auth
+          scopes:
+            openid: OpenID Connect scope
+            profile: User profile information
+            email: User email address
+
+    passwordAuth:
+      type: oauth2
+      description: OAuth2 Resource Owner Password Credentials Flow.
+      flows:
+        password:
+          tokenUrl: http://localhost:8085/realms/Ksenia/protocol/openid-connect/token
+          scopes:
+            openid: OpenID Connect scope
+            profile: User profile information
+            email: User email address
+
+    clientCredentialsAuth:
+      type: oauth2
+      description: OAuth2 Client Credentials Flow for service-to-service authorization.
+      flows:
+        clientCredentials:
+          tokenUrl: http://localhost:8085/realms/Ksenia/protocol/openid-connect/token
+          scopes:
+            openid: OpenID Connect scope
+            profile: Service profile information
+            email: Service email information

@@ -1,0 +1,29 @@
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.6.1
+    container_name: backend-labs-4-keycloak
+    command: start-dev
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      - "8085:8080"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - ./keycloak-export:/opt/keycloak/data/export
+
+  swagger-ui:
+    image: swaggerapi/swagger-ui
+    container_name: backend-labs-4-swagger-ui
+    ports:
+      - "8082:8080"
+    environment:
+      SWAGGER_JSON: /docs/openapi.yaml
+      OAUTH2_REDIRECT_URL: http://localhost:8082/oauth2-redirect.html
+    volumes:
+      - ./docs/openapi.yaml:/docs/openapi.yaml:ro
+    depends_on:
+      - keycloak
+
+volumes:
+  keycloak_data:
